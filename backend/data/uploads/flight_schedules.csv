@@ -1,0 +1,5 @@
+Flight Number,Destination,Departure Time,Status,Gate
+LT-801,Bali (DPS),08:30 AM,On Time,Terminal 2
+LT-405,Kyoto (KIX),10:15 AM,Delayed,Terminal 1
+LT-992,Swiss Alps (ZRH),02:45 PM,On Time,Terminal 3
+LT-100,Maldives (MLE),06:00 AM,Cancelled,Terminal 4

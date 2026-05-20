@@ -148,29 +148,9 @@ export const ChatInterface = ({ messages, isTyping }) => {
                     )}
                   </Paper>
                   
-                  {/* Footer for AI messages (Sources & Actions) */}
+                  {/* Footer for AI messages (Actions only) */}
                   {!isUser && (
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1, ml: 1 }}>
-                      <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-                        {message.sources?.map((sourceObj, idx) => {
-                           const isString = typeof sourceObj === 'string';
-                           const sourceName = isString ? sourceObj : sourceObj.source;
-                           
-                           return (
-                             <Chip 
-                               key={idx}
-                               icon={<ArticleIcon sx={{ fontSize: '12px !important' }} />}
-                               label={`${sourceName} ${!isString && sourceObj.page ? `(p.${sourceObj.page})` : ''}`}
-                               size="small" 
-                               variant="outlined" 
-                               sx={{ fontSize: '0.7rem', height: 20, cursor: !isString ? 'pointer' : 'default' }} 
-                               onClick={() => {
-                                 if (!isString) setActiveSource(sourceObj);
-                               }}
-                             />
-                           );
-                        })}
-                      </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', mt: 1, ml: 1 }}>
                       <Box sx={{ display: 'flex', opacity: 0.6 }}>
                         <Tooltip title="Copy">
                           <IconButton size="small"><ContentCopyIcon fontSize="inherit" /></IconButton>
