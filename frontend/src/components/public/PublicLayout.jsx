@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { AppBar, Box, Button, Container, CssBaseline, Drawer, IconButton, Link, Toolbar, ThemeProvider } from '@mui/material';
+import { AppBar, Box, Button, Container, CssBaseline, Drawer, Fab, IconButton, Link, Toolbar, ThemeProvider } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import CloseIcon from '@mui/icons-material/Close';
+import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
 import ExploreOutlinedIcon from '@mui/icons-material/ExploreOutlined';
 import { Link as RouterLink, Outlet, useLocation } from 'react-router-dom';
 import { brand, publicTheme } from '../../theme/publicTheme';
@@ -78,6 +79,18 @@ export function PublicLayout() {
         <Box component="main" id="main-content" tabIndex={-1}>
           <Outlet />
         </Box>
+        {pathname !== '/planner' && (
+          <Fab
+            component={RouterLink}
+            to="/planner"
+            variant="extended"
+            color="primary"
+            sx={{ position: 'fixed', bottom: 20, right: 20, zIndex: 'speedDial', gap: 1 }}
+          >
+            <ChatBubbleOutlineIcon fontSize="small" />
+            Ask the Trip Planner
+          </Fab>
+        )}
     </ThemeProvider>
   );
 }
