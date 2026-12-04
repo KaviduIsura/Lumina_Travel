@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, Typography, Container, Avatar, Rating } from '@mui/material';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import FormatQuoteIcon from '@mui/icons-material/FormatQuote';
 
 export const TestimonialsSection = () => {
@@ -53,7 +53,7 @@ export const TestimonialsSection = () => {
           '&::-webkit-scrollbar-thumb': { bgcolor: 'primary.light', borderRadius: 4 },
         }}>
           {reviews.map((rev, i) => (
-            <motion.div
+            <Motion.div
               key={i}
               whileHover={{ y: -5 }}
               style={{ flex: '0 0 auto', scrollSnapAlign: 'center' }}
@@ -81,7 +81,7 @@ export const TestimonialsSection = () => {
                   </Box>
                 </Box>
               </Box>
-            </motion.div>
+            </Motion.div>
           ))}
         </Box>
       </Container>

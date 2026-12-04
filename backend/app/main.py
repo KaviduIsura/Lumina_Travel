@@ -13,10 +13,9 @@ app = FastAPI(
 # Configure CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=settings.CORS_ORIGINS,
+    allow_methods=["GET", "POST", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 # Include routers
@@ -31,8 +30,9 @@ async def root():
         "version": "1.0.0",
         "docs": "/docs",
         "settings": {
-            "llm_model": settings.LLM_MODEL,
-            "embedding_model": settings.EMBEDDING_MODEL,
+            "mode": "demo" if settings.LOCAL_DEMO else "openai",
+            "llm_model": None if settings.LOCAL_DEMO else settings.LLM_MODEL,
+            "embedding_model": "local-lexical" if settings.LOCAL_DEMO else settings.EMBEDDING_MODEL,
             "chunk_size": settings.CHUNK_SIZE,
             "chunk_overlap": settings.CHUNK_OVERLAP
         }

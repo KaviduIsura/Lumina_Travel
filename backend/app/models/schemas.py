@@ -1,10 +1,12 @@
 from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any
 
-class ChatRequest(BaseModel):
-    """Chat request schema"""
-    message: str = Field(..., description="User message")
-    session_id: str = Field("default", description="Session ID for conversation history")
+class SessionClearRequest(BaseModel):
+    session_id: str = Field(..., min_length=43, max_length=43, pattern=r"^[A-Za-z0-9_-]+$")
+
+
+class ChatRequest(SessionClearRequest):
+    message: str = Field(..., min_length=1, max_length=4000, pattern=r"\S", description="User message")
 
 class ChatResponse(BaseModel):
     """Chat response schema"""
@@ -17,9 +19,4 @@ class UploadResponse(BaseModel):
     message: str
     filename: str
     chunks: int
-    session_id: Optional[str] = None
-
-class SessionClearResponse(BaseModel):
-    """Session clear response schema"""
-    message: str
-    session_id: str
+    public: bool

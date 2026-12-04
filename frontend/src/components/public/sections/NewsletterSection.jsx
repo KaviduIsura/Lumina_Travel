@@ -1,13 +1,13 @@
 import React from 'react';
 import { Box, Typography, Container, TextField, Button } from '@mui/material';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import SendIcon from '@mui/icons-material/Send';
 
 export const NewsletterSection = () => {
   return (
     <Box sx={{ py: 6, px: 2 }}>
       <Container maxWidth="lg">
-        <motion.div
+        <Motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           whileInView={{ opacity: 1, scale: 1 }}
           viewport={{ once: true }}
@@ -74,7 +74,7 @@ export const NewsletterSection = () => {
               </Button>
             </Box>
           </Box>
-        </motion.div>
+        </Motion.div>
       </Container>
     </Box>
   );

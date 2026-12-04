@@ -76,3 +76,6 @@ storage/
 
 # MacOS
 .DS_Store
+
+# Mutable local app data
+/runtime/

@@ -1,53 +1,55 @@
-export const API_BASE_URL = 'http://127.0.0.1:8000';
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+
+async function request(path, options) {
+  const response = await fetch(`${API_BASE_URL}/api${path}`, options);
+  if (!response.ok) {
+    const error = new Error(
+      response.status === 401 ? 'Admin token is invalid.' : `Request failed (${response.status}).`
+    );
+    error.status = response.status;
+    throw error;
+  }
+  return response;
+}
 
 export const api = {
-  async queryModel(question, sessionId = 'default') {
-    const response = await fetch(`${API_BASE_URL}/api/chat/query`, {
+  async createChatSession(signal) {
+    const response = await request('/chat/session', { method: 'POST', cache: 'no-store', signal });
+    return (await response.json()).session_id;
+  },
+
+  streamChat(message, sessionId, signal) {
+    return request('/chat/stream', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ question, session_id: sessionId }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, session_id: sessionId }),
+      signal,
     });
-
-    if (!response.ok) {
-      throw new Error('Failed to query model');
-    }
-
-    return response.json();
   },
 
-  async uploadDocuments(files) {
-    const formData = new FormData();
-    for (let i = 0; i < files.length; i++) {
-        formData.append('files', files[i]);
-    }
-
-    const response = await fetch(`${API_BASE_URL}/api/upload`, {
+  async uploadDocument(file, token, isPublic) {
+    const body = new FormData();
+    body.append('file', file);
+    const response = await request(`/upload?public=${isPublic}`, {
       method: 'POST',
-      body: formData,
+      headers: { Authorization: `Bearer ${token}` },
+      body,
     });
-
-    if (!response.ok) {
-      throw new Error('Failed to upload document');
-    }
-
     return response.json();
   },
 
-  async getDocuments() {
-    const response = await fetch(`${API_BASE_URL}/api/documents`, {
-      method: 'GET',
+  async getDocuments(token) {
+    const response = await request('/documents', {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
     });
-    if (!response.ok) throw new Error('Failed to fetch documents');
     return response.json();
   },
 
-  async deleteDocument(filename) {
-    const response = await fetch(`${API_BASE_URL}/api/documents/${filename}`, {
+  deleteDocument(filename, token) {
+    return request(`/documents/${encodeURIComponent(filename)}`, {
       method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
     });
-    if (!response.ok) throw new Error('Failed to delete document');
-    return response.json();
-  }
+  },
 };

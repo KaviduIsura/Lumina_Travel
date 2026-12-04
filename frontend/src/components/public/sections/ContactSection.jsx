@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, Typography, Container, Grid, TextField, Button, Avatar } from '@mui/material';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import PhoneIcon from '@mui/icons-material/Phone';
 import EmailIcon from '@mui/icons-material/Email';
@@ -20,7 +20,7 @@ export const ContactSection = () => {
         <Grid container spacing={6}>
           {/* Contact Details - Left Side */}
           <Grid item xs={12} md={5}>
-            <motion.div initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
+            <Motion.div initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
               <Box sx={{ mb: 6 }}>
                 <Typography variant="h3" gutterBottom fontSize={24}>
                   Contact Information
@@ -59,12 +59,12 @@ export const ContactSection = () => {
                   </Box>
                 </Box>
               </Box>
-            </motion.div>
+            </Motion.div>
           </Grid>
 
           {/* Contact Form - Right Side */}
           <Grid item xs={12} md={7}>
-            <motion.div initial={{ opacity: 0, x: 30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.6, delay: 0.2 }}>
+            <Motion.div initial={{ opacity: 0, x: 30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.6, delay: 0.2 }}>
               <Box sx={{ 
                 bgcolor: 'background.default', 
                 p: { xs: 3, md: 5 }, 
@@ -103,7 +103,7 @@ export const ContactSection = () => {
                   </Grid>
                 </Grid>
               </Box>
-            </motion.div>
+            </Motion.div>
           </Grid>
         </Grid>
       </Container>

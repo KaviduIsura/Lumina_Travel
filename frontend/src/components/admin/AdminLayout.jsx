@@ -18,16 +18,6 @@ import {
 import MenuIcon from "@mui/icons-material/Menu";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import LibraryBooksIcon from "@mui/icons-material/LibraryBooks";
-import FlightTakeoffIcon from "@mui/icons-material/FlightTakeoff";
-import SettingsIcon from "@mui/icons-material/Settings";
-import TourIcon from "@mui/icons-material/Tour";
-import BookOnlineIcon from "@mui/icons-material/BookOnline";
-import PeopleIcon from "@mui/icons-material/People";
-import RateReviewIcon from "@mui/icons-material/RateReview";
-import PhotoLibraryIcon from "@mui/icons-material/PhotoLibrary";
-import ArticleIcon from "@mui/icons-material/Article";
-import PaymentIcon from "@mui/icons-material/Payment";
-
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { adminTheme } from "../../theme/adminTheme";
 
@@ -40,23 +30,14 @@ export const AdminLayout = () => {
 
   const navItems = [
     { text: "Dashboard", icon: <DashboardIcon />, path: "/admin" },
-    { text: "Destinations", icon: <FlightTakeoffIcon />, path: "/admin/destinations" },
-    { text: "Tours & Packages", icon: <TourIcon />, path: "/admin/tours" },
-    { text: "Bookings", icon: <BookOnlineIcon />, path: "/admin/bookings" },
-    { text: "Users", icon: <PeopleIcon />, path: "/admin/users" },
-    { text: "Reviews", icon: <RateReviewIcon />, path: "/admin/reviews" },
-    { text: "Gallery", icon: <PhotoLibraryIcon />, path: "/admin/gallery" },
-    { text: "Blog Posts", icon: <ArticleIcon />, path: "/admin/blog" },
     { text: "Knowledge Base", icon: <LibraryBooksIcon />, path: "/admin/knowledge-base" },
-    { text: "Payments", icon: <PaymentIcon />, path: "/admin/payments" },
-    { text: "Settings", icon: <SettingsIcon />, path: "/admin/settings" }
   ];
 
   const drawer = (
     <Box sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
       <Toolbar sx={{ justifyContent: "center" }}>
         <Typography variant="h6" fontWeight={700}>
-          Travel Admin
+          Lumina Travel Admin
         </Typography>
       </Toolbar>
 
@@ -76,16 +57,16 @@ export const AdminLayout = () => {
               sx={{
                 borderRadius: 2,
                 mb: 1,
-                backgroundColor: active ? "primary.main" : "transparent",
-                color: active ? "#fff" : "text.secondary",
+                backgroundColor: active ? "rgba(255,255,255,.15)" : "transparent",
+                color: active ? "#fff" : "#D8C5A5",
                 "&:hover": {
-                  backgroundColor: active ? "primary.dark" : "action.hover"
+                  backgroundColor: "rgba(255,255,255,.22)"
                 }
               }}
             >
               <ListItemIcon
                 sx={{
-                  color: active ? "#fff" : "text.secondary",
+                  color: active ? "#fff" : "#D8C5A5",
                   minWidth: 36
                 }}
               >
@@ -103,11 +84,6 @@ export const AdminLayout = () => {
         })}
       </List>
 
-      <Box sx={{ mt: "auto", p: 2 }}>
-        <Typography variant="caption" color="text.secondary">
-          Travel Admin Panel v1.0
-        </Typography>
-      </Box>
     </Box>
   );
 
@@ -124,8 +100,8 @@ export const AdminLayout = () => {
   sx={{
     width: { sm: `calc(100% - ${DRAWER_WIDTH}px)` },
     ml: { sm: `${DRAWER_WIDTH}px` },
-    backgroundColor: "#0f172a",
-    color: "#fff"
+    backgroundColor: "#F8F6F0",
+    color: "#102A43"
   }}
 >
           
@@ -133,6 +109,7 @@ export const AdminLayout = () => {
             <IconButton
               color="inherit"
               edge="start"
+              aria-label="Open admin navigation"
               onClick={() => setMobileOpen(!mobileOpen)}
               sx={{ mr: 2, display: { sm: "none" } }}
             >
@@ -180,7 +157,8 @@ export const AdminLayout = () => {
           component="main"
           sx={{
             flexGrow: 1,
-            p: 4,
+            p: { xs: 2, md: 4 },
+            minWidth: 0,
             mt: 8,
             overflowY: "auto",
             backgroundColor: "background.default"

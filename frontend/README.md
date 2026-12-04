@@ -1,16 +1,9 @@
-# React + Vite
+# Lumina Travel frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Run `npm ci` and `npm run dev` from this directory. The development site normally runs at `http://localhost:5173`. Set `VITE_API_BASE_URL` in a local environment file to use a different API address. See the [backend setup](../backend/README.md) for the assistant and the protected knowledge base.
 
-Currently, two official plugins are available:
+The home page has a local catalog of six destinations. Search matches destination names, regions, landscapes, and descriptions. The region selector and name sort apply to the matching cards. Each card links to a dedicated destination page. The AI Trip Planner at `/planner` streams answers and displays excerpts from retrieved sources when available. Trip ideas are example itineraries for independent planning. They are not bookable packages.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+The admin dashboard leads to the knowledge base, which displays documents returned by the API after token authentication.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Run `npm run build` for the production bundle and `npm run lint` for the repository-wide frontend lint check.

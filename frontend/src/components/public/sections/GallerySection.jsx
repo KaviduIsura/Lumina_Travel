@@ -1,80 +1,48 @@
 import React from 'react';
-import { Box, Typography, Container } from '@mui/material';
-import { motion } from 'framer-motion';
+import { Box, Button, Container, Typography } from '@mui/material';
+import ArrowOutwardIcon from '@mui/icons-material/ArrowOutward';
+import { Link } from 'react-router-dom';
+import { destinations } from '../../../data/destinations';
 
-export const GallerySection = () => {
-  const images = [
-    { src: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=800', alt: 'Beaches', delay: 0 },
-    { src: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&q=80&w=800', alt: 'Mountains', delay: 0.1 },
-    { src: 'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&q=80&w=800', alt: 'Culture', delay: 0.2 },
-    { src: 'https://images.unsplash.com/photo-1449844908441-8829872d2607?auto=format&fit=crop&q=80&w=800', alt: 'Cities', delay: 0.3 },
-    { src: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&q=80&w=800', alt: 'Food', delay: 0.4 },
-    { src: 'https://images.unsplash.com/photo-1473625247510-8ceb1760943f?auto=format&fit=crop&q=80&w=800', alt: 'Lifestyle', delay: 0.5 },
-  ];
+const gallery = ['amalfi-coast', 'kyoto', 'maldives'].map(slug =>
+  destinations.find(destination => destination.slug === slug)
+);
 
+export function GallerySection() {
   return (
-    <Box id="gallery" sx={{ bgcolor: '#FBFDFF', py: 12 }}>
+    <Box component="section" id="gallery" sx={{ py: { xs: 7, md: 11 } }}>
       <Container maxWidth="lg">
-        <Typography variant="h2" align="center" gutterBottom>
-          Wanderlust Gallery
-        </Typography>
-        <Typography variant="body1" align="center" color="text.secondary" sx={{ maxWidth: 600, mx: 'auto', mb: 8 }}>
-          Immerse yourself in breathtaking visuals from our favorite destinations around the globe.
-        </Typography>
-
-        {/* CSS Masonry Layout */}
+        <Typography variant="h2" gutterBottom>Postcards from the collection</Typography>
         <Box sx={{
-          columnCount: { xs: 1, sm: 2, md: 3 },
-          columnGap: '20px',
-          width: '100%',
+          display: 'grid', gap: 2, mt: 3,
+          gridTemplateColumns: { xs: '1fr', md: '1.4fr 1fr' },
+          gridTemplateRows: { md: '220px 220px' },
         }}>
-          {images.map((img, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ delay: img.delay, duration: 0.6, ease: 'easeOut' }}
-              style={{ display: 'inline-block', width: '100%', marginBottom: '20px', breakInside: 'avoid' }}
+          {gallery.map((destination, index) => (
+            <Button
+              component={Link}
+              to={`/destinations/${destination.slug}`}
+              key={destination.slug}
+              endIcon={<ArrowOutwardIcon />}
+              sx={{
+                isolation: 'isolate', position: 'relative', overflow: 'hidden',
+                gridRow: { md: index === 0 ? 'span 2' : 'auto' },
+                minHeight: { xs: index === 0 ? 240 : 190, md: 0 },
+                justifyContent: 'space-between', alignItems: 'end', textAlign: 'left',
+                p: { xs: 2, md: 3 }, bgcolor: 'primary.main', color: 'white',
+                '&:hover': { bgcolor: 'primary.main' },
+                '&:hover img': { transform: 'scale(1.04)' },
+              }}
             >
-              <Box sx={{ 
-                position: 'relative', 
-                borderRadius: 4, 
-                overflow: 'hidden', 
-                cursor: 'pointer',
-                '&:hover img': { transform: 'scale(1.08)' },
-                '&:hover .overlay': { opacity: 1 }
-              }}>
-                <img 
-                  src={img.src} 
-                  alt={img.alt} 
-                  loading="lazy"
-                  style={{ 
-                    width: '100%', 
-                    height: 'auto', 
-                    display: 'block', 
-                    transition: 'transform 0.5s ease' 
-                  }} 
-                />
-                <Box className="overlay" sx={{
-                  position: 'absolute',
-                  inset: 0,
-                  bgcolor: 'rgba(18,50,67,0.4)',
-                  opacity: 0,
-                  transition: 'opacity 0.3s ease',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}>
-                  <Typography variant="h4" color="white" sx={{ fontWeight: 600, letterSpacing: '1px' }}>
-                    {img.alt}
-                  </Typography>
-                </Box>
-              </Box>
-            </motion.div>
+              <Box component="img" src={destination.image} alt="" loading="lazy" decoding="async"
+                sx={{ position: 'absolute', inset: 0, zIndex: -2, width: '100%', height: '100%', objectFit: 'cover', transition: 'transform .3s' }}
+              />
+              <Box sx={{ position: 'absolute', inset: 0, zIndex: -1, background: 'linear-gradient(0deg, rgba(16,42,67,.92), transparent 70%)' }} />
+              <Typography component="span" variant="h3">{destination.title}</Typography>
+            </Button>
           ))}
         </Box>
       </Container>
     </Box>
   );
-};
+}

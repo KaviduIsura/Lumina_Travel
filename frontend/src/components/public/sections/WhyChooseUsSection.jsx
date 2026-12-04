@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, Typography, Container, Grid } from '@mui/material';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 
 import ThumbUpAltIcon from '@mui/icons-material/ThumbUpAlt';
 import SupportAgentIcon from '@mui/icons-material/SupportAgent';
@@ -33,7 +33,7 @@ export const WhyChooseUsSection = () => {
 
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 4, justifyContent: 'center',alignItems:'', maxWidth: 1000, mx: 'auto' }}>
           {features.map((feature, i) => (
-            <motion.div 
+            <Motion.div
               key={i}
               initial="hidden" 
               whileInView="show" 
@@ -58,7 +58,7 @@ export const WhyChooseUsSection = () => {
                 boxShadow: '0 4px 15px rgba(18,50,67,0.02)',
                 border: '1px solid rgba(18,50,67,0.03)'
               }}>
-                <motion.div variants={iconBounce} initial="hidden" whileInView="show" whileHover="hover" viewport={{ once: true }}>
+                <Motion.div variants={iconBounce} initial="hidden" whileInView="show" whileHover="hover" viewport={{ once: true }}>
                   <Box sx={{ 
                     display: 'inline-flex', 
                     p: 2, 
@@ -70,7 +70,7 @@ export const WhyChooseUsSection = () => {
                   }}>
                     {feature.icon}
                   </Box>
-                </motion.div>
+                </Motion.div>
                 <Typography variant="h4" gutterBottom fontSize={16} fontWeight={700}>
                   {feature.title}
                 </Typography>
@@ -78,7 +78,7 @@ export const WhyChooseUsSection = () => {
                   {feature.desc}
                 </Typography>
               </Box>
-            </motion.div>
+            </Motion.div>
           ))}
         </Box>
       </Container>

@@ -1,169 +1,107 @@
-import React, { useState } from 'react';
-import { Box, Fab, Paper, IconButton, Typography } from '@mui/material';
-import ChatIcon from '@mui/icons-material/Chat';
-import CloseIcon from '@mui/icons-material/Close';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useEffect, useRef, useState } from 'react';
+import { Box, Button, Container, Paper, Stack, Typography } from '@mui/material';
+import { useSearchParams } from 'react-router-dom';
+import ExploreOutlinedIcon from '@mui/icons-material/ExploreOutlined';
 import { ChatInterface } from './ChatInterface';
 import { MessageInput } from './MessageInput';
-import { publicGlassStyle } from '../../../theme/publicTheme';
+import { brand } from '../../../theme/publicTheme';
 import { api } from '../../../services/api';
+import { readChatStream } from '../../../services/chatStream';
 
 export const ChatWidget = () => {
-  const [isOpen, setIsOpen] = useState(false);
+  const [searchParams] = useSearchParams();
+  const draft = searchParams.get('prompt')?.slice(0, 4000) ?? '';
+  const inFlight = useRef(null);
+  useEffect(() => () => inFlight.current?.abort(), []);
   const [messages, setMessages] = useState([]);
   const [isTyping, setIsTyping] = useState(false);
-  const [sessionId] = useState(`session_${Date.now()}`);
+  const [sessionId, setSessionId] = useState(null);
 
   const handleSendMessage = async (text) => {
-    const userMessage = { id: Date.now(), role: 'user', content: text };
+    if (inFlight.current) return;
+    const controller = new AbortController();
+    inFlight.current = controller;
+    const userMessage = { id: crypto.randomUUID(), role: 'user', content: text };
     setMessages((prev) => [...prev, userMessage]);
     setIsTyping(true);
 
-    const aiMessageId = Date.now() + 1;
+    const aiMessageId = crypto.randomUUID();
     setMessages((prev) => [...prev, { id: aiMessageId, role: 'ai', content: '', sources: [] }]);
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/chat/stream', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, session_id: sessionId })
-      });
-
-      if (!response.ok) throw new Error('Network response was not ok');
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      setIsTyping(false); // Hide thinking indicator once stream starts
-
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        
-        const chunk = decoder.decode(value, { stream: true });
-        const lines = chunk.split('\n');
-        
-        for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            const dataStr = line.slice(6);
-            if (dataStr === '[DONE]') continue;
-            
-            try {
-              const parsed = JSON.parse(dataStr);
-              if (parsed.type === 'sources') {
-                 setMessages((prev) => prev.map(msg => msg.id === aiMessageId ? { ...msg, sources: parsed.data } : msg));
-              } else if (parsed.type === 'token') {
-                 setMessages((prev) => prev.map(msg => msg.id === aiMessageId ? { ...msg, content: msg.content + parsed.data } : msg));
-              } else if (parsed.type === 'done') {
-                break;
-              }
-            } catch (e) {
-              // Ignore partial JSON chunks
-            }
-          }
-        }
+      let activeSession = sessionId ?? await api.createChatSession(controller.signal);
+      setSessionId(activeSession);
+      let response;
+      try {
+        response = await api.streamChat(text, activeSession, controller.signal);
+      } catch (error) {
+        if (error.status !== 404) throw error;
+        activeSession = await api.createChatSession(controller.signal);
+        setSessionId(activeSession);
+        response = await api.streamChat(text, activeSession, controller.signal);
       }
+
+      await readChatStream(response.body, event => {
+        if (event.type !== 'token' && event.type !== 'sources') return;
+        setMessages(previous => previous.map(message => {
+          if (message.id !== aiMessageId) return message;
+          return event.type === 'token'
+            ? { ...message, content: message.content + event.data }
+            : { ...message, sources: event.data };
+        }));
+      });
     } catch (error) {
-      console.error('Stream failed:', error);
-      setIsTyping(false);
+      const stopped = error.name === 'AbortError';
       setMessages((prev) => prev.map(msg => 
         msg.id === aiMessageId 
-          ? { ...msg, content: "I encounter an error fetching the response..." } 
+          ? { ...msg, failed: !stopped, content: [
+            msg.content,
+            stopped ? 'Response stopped.' : 'The assistant could not complete this response.',
+          ].filter(Boolean).join('\n\n') }
           : msg
       ));
+    } finally {
+      inFlight.current = null;
+      setIsTyping(false);
     }
   };
 
-  return (
-    <Box sx={{ position: 'fixed', bottom: 20, right: 20, zIndex: 1000 }}>
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-            style={{ position: 'absolute', bottom: 80, right: 0 }}
-          >
-            <Paper
-              elevation={4}
-              sx={{
-                ...publicGlassStyle,
-                width: { xs: 'calc(100vw - 10px)', sm: 380 },
-                height: 500,
-                maxHeight: 'calc(100vh - 120px)',
-                borderRadius: 2,
-                display: 'flex',
-                flexDirection: 'column',
-                overflow: 'hidden', // Keep overflow hidden at paper level
-                boxShadow: '0 20px 60px rgba(11,118,255,0.15)',
-                border: '1px solid rgba(255,255,255,0.4)',
-                backdropFilter: 'blur(20px)'
-              }}
-            >
-              <Box sx={{ 
-                p: 2.5, 
-                bgcolor: 'white',
-                borderBottom: '1px solid rgba(0,0,0,0.05)',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexShrink: 0 // Prevent header from shrinking
-              }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                  <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#16A34A', boxShadow: '0 0 10px #16A34A' }} />
-                  <Typography variant="h6" fontWeight="700" fontSize={16} color="primary.main">
-                    LuminaTravel Assistant
-                  </Typography>
-                </Box>
-                <IconButton size="small" onClick={() => setIsOpen(false)} sx={{ color: 'text.secondary', bgcolor: 'rgba(0,0,0,0.03)', '&:hover': { bgcolor: 'rgba(0,0,0,0.08)' } }}>
-                  <CloseIcon fontSize="small" />
-                </IconButton>
-              </Box>
-              
-              {/* ChatInterface container with fixed height and overflow */}
-              <Box sx={{ 
-                flexGrow: 1,
-                height: 0, // Important: forces flex child to respect parent height
-                minHeight: 0, // Important for Firefox
-                display: 'flex',
-                flexDirection: 'column',
-                overflow: 'hidden',
-              }}>
-                <ChatInterface messages={messages} isTyping={isTyping} />
-              </Box>
-              
-              <Box sx={{ 
-                p: 1, 
-                bgcolor: 'background.paper', 
-                borderTop: '1px solid rgba(0,0,0,0.05)',
-                flexShrink: 0 // Prevent input from shrinking
-              }}>
-                <MessageInput onSendMessage={handleSendMessage} disabled={isTyping} />
-              </Box>
-            </Paper>
-          </motion.div>
-        )}
-      </AnimatePresence>
+  function retryLastQuestion() {
+    const question = messages.at(-2)?.content;
+    if (!question) return;
+    setMessages(previous => previous.slice(0, -2));
+    handleSendMessage(question);
+  }
 
-      <motion.div
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
-        style={{ position: 'absolute', bottom: 0, right: 0 }}
-      >
-        <Fab 
-          color="primary" 
-          aria-label="chat"
-          onClick={() => setIsOpen(!isOpen)}
-          sx={{
-            width: 64,
-            height: 64,
-            boxShadow: '0 8px 32px rgba(56, 189, 248, 0.4)',
-            backgroundImage: 'linear-gradient(135deg, #38bdf8 0%, #34d399 100%)',
-          }}
-        >
-          {isOpen ? <CloseIcon fontSize="large" sx={{ color: 'white' }} /> : <ChatIcon fontSize="large" sx={{ color: 'white' }} />}
-        </Fab>
-      </motion.div>
-    </Box>
+  function newConversation() {
+    setMessages([]);
+    setSessionId(null);
+  }
+
+  return (
+    <Container maxWidth="lg" sx={{ py: { xs: 3, md: 6 } }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(250px, 1fr) minmax(0, 2.3fr)' }, gap: { xs: 2, md: 4 } }}>
+        <Paper elevation={0} sx={{ p: { xs: 3, md: 4 }, bgcolor: brand.navy, color: brand.ivory, alignSelf: 'start' }}>
+          <ExploreOutlinedIcon sx={{ color: brand.sand, mb: 2 }} />
+          <Typography variant="h1" sx={{ fontSize: 'clamp(2.2rem, 4vw, 4rem)' }}>AI Trip Planner</Typography>
+          <Typography sx={{ color: '#e5e2da', mt: 2 }}>
+            Ask a travel question or start an itinerary with information from the public knowledge base.
+          </Typography>
+          <Button onClick={newConversation} disabled={isTyping || !messages.length} variant="outlined" color="inherit"
+            sx={{ mt: 3, '&.Mui-disabled': { color: '#b5bec4', borderColor: '#7b8c9b' } }}>
+            New conversation
+          </Button>
+        </Paper>
+        <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', minWidth: 0, height: { xs: 'min(650px, 82dvh)', md: 'max(500px, 74dvh)' }, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 2.5, minHeight: 60, borderBottom: '1px solid', borderColor: 'divider' }}>
+            <Typography fontWeight={600}>Conversation</Typography>
+            {!isTyping && messages.at(-1)?.failed && <Button onClick={retryLastQuestion}>Retry response</Button>}
+            {isTyping && <Button onClick={() => inFlight.current?.abort()}>Stop response</Button>}
+          </Stack>
+          <ChatInterface messages={messages} isTyping={isTyping} onPrompt={handleSendMessage} />
+          <MessageInput key={draft} initialValue={draft} onSendMessage={handleSendMessage} disabled={isTyping} />
+        </Paper>
+      </Box>
+    </Container>
   );
 };

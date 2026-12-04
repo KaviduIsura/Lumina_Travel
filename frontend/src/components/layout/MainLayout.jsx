@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Box, AppBar, Toolbar, Typography, IconButton, useMediaQuery, Drawer, Tooltip } from '@mui/material';
+import { Box, AppBar, Toolbar, Typography, IconButton, Drawer, Tooltip } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import MenuIcon from '@mui/icons-material/Menu';
 import Brightness4Icon from '@mui/icons-material/Brightness4';
@@ -10,8 +10,6 @@ import { ContextPanel } from '../chat/ContextPanel';
 const DRAWER_WIDTH = 320;
 
 export const MainLayout = ({ children, toggleColorMode, currentMode, onNewSession }) => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleDrawerToggle = () => {
@@ -26,6 +24,7 @@ export const MainLayout = ({ children, toggleColorMode, currentMode, onNewSessio
     boxShadow: 'none',
   });
 
+  const theme = useTheme();
   const drawerElement = (
     <Box sx={{ height: '100%', pt: 2 }}>
       <ContextPanel />

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Box, Typography, Paper, Divider, Button, List, ListItem, ListItemIcon, ListItemText, CircularProgress, Chip, Tooltip, IconButton, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions } from '@mui/material';
+import React, { useCallback, useState } from 'react';
+import { Box, Typography, Paper, Divider, Button, List, ListItem, ListItemIcon, ListItemText, CircularProgress, Chip, Tooltip, IconButton, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Alert, Checkbox, FormControlLabel, TextField } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
@@ -8,10 +8,34 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { api } from '../../services/api';
 
 export const KnowledgeBase = ({ onUploadSuccess }) => {
+  const [token, setToken] = useState('');
+  if (token) {
+    return <DocumentManager token={token} onLock={() => setToken('')} onUploadSuccess={onUploadSuccess} />;
+  }
+
+  return (
+    <Paper
+      component="form"
+      sx={{ p: 3, maxWidth: 480 }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        setToken(new FormData(event.currentTarget).get('token').trim());
+      }}
+    >
+      <TextField fullWidth required name="token" type="password" label="Admin access token" />
+      <Button type="submit" variant="contained" sx={{ mt: 2 }}>Unlock knowledge base</Button>
+    </Paper>
+  );
+};
+
+function DocumentManager({ token, onLock, onUploadSuccess }) {
   const theme = useTheme();
   
   const [isUploading, setIsUploading] = useState(false);
   const [activeDocs, setActiveDocs] = useState([]);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [notice, setNotice] = useState('');
+  const [isPublic, setIsPublic] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   // Modal State
@@ -21,23 +45,24 @@ export const KnowledgeBase = ({ onUploadSuccess }) => {
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [filesToUpload, setFilesToUpload] = useState(null);
 
-  const fetchDocuments = async () => {
+  const fetchDocuments = useCallback(async () => {
     try {
       setIsLoading(true);
-      const data = await api.getDocuments();
+      const data = await api.getDocuments(token);
       if (data && data.documents) {
         setActiveDocs(data.documents.map((name, idx) => ({ id: idx, name, status: 'ready' })));
       }
     } catch (error) {
-      console.error('Failed to fetch documents', error);
+      setErrorMessage(error.message);
+      setActiveDocs([]);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [token]);
 
   React.useEffect(() => {
     fetchDocuments();
-  }, []);
+  }, [fetchDocuments]);
 
   const handleDeleteClick = (filename) => {
     setDocToDelete(filename);
@@ -47,10 +72,13 @@ export const KnowledgeBase = ({ onUploadSuccess }) => {
   const confirmDelete = async () => {
     if (!docToDelete) return;
     try {
-      await api.deleteDocument(docToDelete);
+      setErrorMessage('');
+      setNotice('');
+      await api.deleteDocument(docToDelete, token);
       setActiveDocs(prev => prev.filter(doc => doc.name !== docToDelete));
+      setNotice(`${docToDelete} deleted.`);
     } catch (error) {
-      console.error('Failed to delete document', error);
+      setErrorMessage(error.message);
     } finally {
       setDeleteDialogOpen(false);
       setDocToDelete(null);
@@ -61,6 +89,7 @@ export const KnowledgeBase = ({ onUploadSuccess }) => {
     const files = event.target.files;
     if (!files || files.length === 0) return;
     setFilesToUpload(Array.from(files));
+    setIsPublic(false);
     setUploadDialogOpen(true);
     // Reset the input so the same file selection triggers onChange again if needed
     event.target.value = '';
@@ -72,31 +101,17 @@ export const KnowledgeBase = ({ onUploadSuccess }) => {
     setUploadDialogOpen(false);
     setIsUploading(true);
     try {
-      // The backend /api/upload endpoint is currently set up to accept a single file.
-      // We will upload them one by one.
-      for (let i = 0; i < filesToUpload.length; i++) {
-        // We use the api service which has the correct base URL
-        // However api.uploadDocuments was built for multiple files, let's just make a raw fetch with the correct base url from api.js if needed or reuse it.
-        // Wait, looking at api.uploadDocuments in api.js, it appends 'files' (plural) but backend expects 'file'.
-        // To be safe and compliant with the FastAPI backend `file: UploadFile = File(...)`, we do single fetches with the correct base URL.
-        const singleFormData = new FormData();
-        singleFormData.append('file', filesToUpload[i]);
-        
-        const response = await fetch(`http://127.0.0.1:8000/api/upload`, {
-          method: 'POST',
-          body: singleFormData
-        });
-        
-        if (!response.ok) {
-           throw new Error(`Failed to upload ${filesToUpload[i].name}`);
-        }
+      setErrorMessage('');
+      setNotice('');
+      for (const file of filesToUpload) {
+        await api.uploadDocument(file, token, isPublic);
       }
-      
-      await fetchDocuments();
+      setNotice(isPublic ? 'Public documents indexed.' : 'Private documents saved.');
       if (onUploadSuccess) onUploadSuccess();
     } catch (error) {
-      console.error('Upload failed:', error);
+      setErrorMessage(error.message);
     } finally {
+      await fetchDocuments();
       setIsUploading(false);
       setFilesToUpload(null);
     }
@@ -124,9 +139,12 @@ export const KnowledgeBase = ({ onUploadSuccess }) => {
             Knowledge Base
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Upload documents to provide context for the AI. Supported formats: PDF, TXT, DOCX, CSV.
+            Upload PDF, DOCX, CSV, JSON, or HTML files. Private files are stored locally. Public files can be quoted by the travel assistant. OpenAI mode sends public text to the embedding provider.
           </Typography>
 
+          <Button onClick={onLock} sx={{ mb: 2 }}>Lock knowledge base</Button>
+          {errorMessage && <Alert severity="error" sx={{ mb: 2 }}>{errorMessage}</Alert>}
+          {notice && <Alert severity="success" sx={{ mb: 2 }}>{notice}</Alert>}
           <Button
             component="label"
             variant="contained"
@@ -137,10 +155,10 @@ export const KnowledgeBase = ({ onUploadSuccess }) => {
             sx={{ 
               py: 1.5, 
               borderRadius: 2,
-              backgroundImage: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
+              bgcolor: 'primary.main',
               boxShadow: '0 4px 14px 0 rgba(99, 102, 241, 0.39)',
               '&:hover': {
-                backgroundImage: 'linear-gradient(135deg, #4f46e5 0%, #3730a3 100%)',
+                bgcolor: 'primary.dark',
               }
             }}
           >
@@ -150,7 +168,7 @@ export const KnowledgeBase = ({ onUploadSuccess }) => {
               multiple
               hidden
               onChange={handleFileUpload}
-              accept=".pdf,.txt,.docx,.csv"
+              accept=".pdf,.docx,.csv,.json,.html,.htm"
             />
           </Button>
         </Box>
@@ -191,7 +209,7 @@ export const KnowledgeBase = ({ onUploadSuccess }) => {
                      <CheckCircleOutlineIcon color="success" sx={{ fontSize: 16 }} />
                   </Tooltip>
                   <Tooltip title="Delete Document">
-                    <IconButton size="small" color="error" onClick={() => handleDeleteClick(doc.name)}>
+                    <IconButton size="small" color="error" aria-label={`Delete ${doc.name}`} onClick={() => handleDeleteClick(doc.name)}>
                       <DeleteOutlineIcon fontSize="small" />
                     </IconButton>
                   </Tooltip>
@@ -246,6 +264,10 @@ export const KnowledgeBase = ({ onUploadSuccess }) => {
               ))}
             </List>
           )}
+          <FormControlLabel
+            control={<Checkbox checked={isPublic} onChange={(event) => setIsPublic(event.target.checked)} />}
+            label="Allow the public travel assistant to retrieve and quote these files"
+          />
         </DialogContent>
         <DialogActions sx={{ p: 2, pt: 0 }}>
           <Button onClick={cancelUpload} color="inherit" sx={{ textTransform: 'none' }}>Cancel</Button>
@@ -254,4 +276,4 @@ export const KnowledgeBase = ({ onUploadSuccess }) => {
       </Dialog>
     </>
   );
-};
+}

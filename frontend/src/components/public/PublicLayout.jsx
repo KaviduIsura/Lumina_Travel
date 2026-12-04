@@ -1,94 +1,83 @@
-import React, { useState, useEffect } from 'react';
-import { Box, Typography, ThemeProvider, CssBaseline, AppBar, Toolbar, Button, IconButton, Badge, Container } from '@mui/material';
-import { Outlet } from 'react-router-dom';
-import { publicTheme } from '../../theme/publicTheme';
-import SearchIcon from '@mui/icons-material/Search';
-import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
-import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined';
+import React, { useEffect, useState } from 'react';
+import { AppBar, Box, Button, Container, CssBaseline, Drawer, IconButton, Link, Toolbar, ThemeProvider } from '@mui/material';
+import MenuIcon from '@mui/icons-material/Menu';
+import CloseIcon from '@mui/icons-material/Close';
+import ExploreOutlinedIcon from '@mui/icons-material/ExploreOutlined';
+import { Link as RouterLink, Outlet, useLocation } from 'react-router-dom';
+import { brand, publicTheme } from '../../theme/publicTheme';
 
-export const PublicLayout = () => {
-  const [scrolled, setScrolled] = useState(false);
+const navigation = [
+  ['/#destinations', 'Destinations'],
+  ['/#experiences', 'Experiences'],
+  ['/#tours', 'Trip ideas'],
+  ['/#about', 'About'],
+];
+
+export function PublicLayout() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { pathname, hash } = useLocation();
+  const [atTop, setAtTop] = useState(() => window.scrollY < 24);
+  const isHome = pathname === '/';
+  const overHero = isHome && atTop;
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 50);
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+    const update = () => setAtTop(window.scrollY < 24);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, [pathname]);
 
-  const scrollToSection = (id) => {
-    const element = document.getElementById(id);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
+  useEffect(() => {
+    if (hash) {
+      document.getElementById(hash.slice(1))?.scrollIntoView();
+    } else {
+      window.scrollTo(0, 0);
     }
-  };
+  }, [pathname, hash]);
 
   return (
     <ThemeProvider theme={publicTheme}>
       <CssBaseline />
-      <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', position: 'relative' }}>
-        
-        {/* Global Sticky Header */}
-        <AppBar 
-          position="fixed" 
-          elevation={scrolled ? 4 : 0} 
-          sx={{ 
-            backgroundColor: scrolled ? 'rgba(255, 255, 255, 0.95)' : 'transparent',
-            backdropFilter: scrolled ? 'blur(10px)' : 'none',
-            color: scrolled ? 'text.primary' : 'white',
-            transition: 'all 0.3s ease-in-out',
-            borderBottom: scrolled ? '1px solid rgba(18, 50, 67, 0.05)' : '1px solid transparent'
-          }}
-        >
+        <Link href="#main-content" className="skip-link">Skip to content</Link>
+        <AppBar position={isHome ? "fixed" : "sticky"} color="inherit" elevation={0} sx={{
+          bgcolor: overHero ? 'transparent' : brand.ivory,
+          color: overHero ? 'common.white' : 'text.primary',
+          borderBottom: '1px solid',
+          borderColor: overHero ? 'rgba(255,255,255,.22)' : 'divider',
+          transition: 'background-color .2s, color .2s',
+        }}>
           <Container maxWidth="lg">
-            <Toolbar disableGutters sx={{ justifyContent: 'space-between', height: { xs: 70, md: 90 } }}>
-              {/* Logo */}
-              <Typography 
-                variant="h3" 
-                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                sx={{ 
-                  cursor: 'pointer',
-                  color: scrolled ? 'primary.main' : 'white', 
-                  fontWeight: 800, 
-                  letterSpacing: '-1px',
-                  transition: 'color 0.3s'
-                }}
-              >
-                LuminaTravel.
-              </Typography>
-
-              {/* Navigation */}
-              <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 3, alignItems: 'center' }}>
-                <Button onClick={() => scrollToSection('destinations')} color="inherit" sx={{ fontWeight: 600, fontSize: '15px', '&:hover': { color: 'primary.main', background: 'transparent' } }}>Destinations</Button>
-                <Button onClick={() => scrollToSection('experiences')} color="inherit" sx={{ fontWeight: 600, fontSize: '15px', '&:hover': { color: 'primary.main', background: 'transparent' } }}>Experiences</Button>
-                <Button onClick={() => scrollToSection('tours')} color="inherit" sx={{ fontWeight: 600, fontSize: '15px', '&:hover': { color: 'primary.main', background: 'transparent' } }}>Tours</Button>
-                <Button onClick={() => scrollToSection('reviews')} color="inherit" sx={{ fontWeight: 600, fontSize: '15px', '&:hover': { color: 'primary.main', background: 'transparent' } }}>Reviews</Button>
-                <Button onClick={() => scrollToSection('blog')} color="inherit" sx={{ fontWeight: 600, fontSize: '15px', '&:hover': { color: 'primary.main', background: 'transparent' } }}>Blog</Button>
-                <Button onClick={() => scrollToSection('contact')} color="inherit" sx={{ fontWeight: 600, fontSize: '15px', '&:hover': { color: 'primary.main', background: 'transparent' } }}>Contact</Button>
+            <Toolbar disableGutters sx={{ justifyContent: 'space-between', gap: 2, minHeight: { md: 78 } }}>
+              <Link component={RouterLink} to="/" underline="none" sx={{ color: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 1, fontFamily: brand.serif, fontSize: '1.6rem', whiteSpace: 'nowrap' }}>
+                <ExploreOutlinedIcon sx={{ color: overHero ? brand.sand : 'secondary.main' }} /> Lumina Travel
+              </Link>
+              <Box component="nav" aria-label="Main navigation" sx={{ display: { xs: 'none', md: 'flex' }, gap: 1 }}>
+                {navigation.map(([to, label]) => (
+                  <Button key={to} component={RouterLink} to={to} color="inherit">{label}</Button>
+                ))}
               </Box>
-
-              {/* Actions */}
-              <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                <IconButton color="inherit" sx={{ display: { xs: 'none', sm: 'inline-flex' }, '&:hover': { color: 'primary.main' } }}>
-                  <SearchIcon />
-                </IconButton>
-                <IconButton color="inherit" sx={{ '&:hover': { color: 'primary.main' } }}>
-                  <PersonOutlineIcon />
-                </IconButton>
-                <Button variant="contained" color="primary" sx={{ display: { xs: 'none', md: 'flex' }, ml: 2 }}>
-                  Book Now
-                </Button>
-              </Box>
+              <Button component={RouterLink} to="/planner" variant="outlined" color="inherit" sx={{ display: { xs: 'none', md: 'inline-flex' } }}>AI Trip Planner</Button>
+              <IconButton color="inherit" aria-label="Open navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} sx={{ display: { md: 'none' } }}>
+                <MenuIcon />
+              </IconButton>
             </Toolbar>
           </Container>
         </AppBar>
-        
-        {/* Route Content Area */}
-        <Box sx={{ flexGrow: 1 }}>
+        <Drawer anchor="right" open={menuOpen} onClose={() => setMenuOpen(false)}>
+          <Box component="nav" aria-label="Mobile navigation" sx={{ width: 'min(300px, 85vw)', p: 2, display: 'grid', gap: 1 }}>
+            <IconButton aria-label="Close navigation" onClick={() => setMenuOpen(false)} sx={{ justifySelf: 'end' }}>
+              <CloseIcon />
+            </IconButton>
+            {[...navigation, ['/planner', 'AI Trip Planner']].map(([to, label]) => (
+              <Button key={to} component={RouterLink} to={to} onClick={() => setMenuOpen(false)} sx={{ justifyContent: 'flex-start' }}>
+                {label}
+              </Button>
+            ))}
+          </Box>
+        </Drawer>
+        <Box component="main" id="main-content" tabIndex={-1}>
           <Outlet />
         </Box>
-      </Box>
     </ThemeProvider>
   );
-};
+}
